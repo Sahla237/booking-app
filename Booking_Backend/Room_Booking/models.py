@@ -1,0 +1,43 @@
+from django.db import models
+from django.contrib.auth.models import AbstractUser
+from django.conf import settings
+# Create your models here.
+class Room(models.Model):
+    ROOM_TYPES = [
+        ('suite', 'Suite'),
+        ('standard', 'Standard Room'),
+        ('deluxe', 'Deluxe')
+    ]
+    CURRENCY_TYPES = [
+        ('USD', 'USD'),
+        ('EUR', 'EUR'),
+    ]
+    
+    name = models.CharField(max_length=100)
+    type = models.CharField(max_length=100, choices=ROOM_TYPES)
+    pricePerNight = models.IntegerField(default=150)
+    currency = models.CharField(default='USD', max_length=10, choices=CURRENCY_TYPES)
+    maxOccupancy = models.IntegerField(default=1)
+    description = models.TextField(max_length=1000)
+    
+    def __str__(self):
+        return f"{self.name} ({self.type})"
+class RoomImages(models.Model):
+    
+    image = models.ImageField(upload_to='room_images/')
+    caption = models.CharField(max_length=255,blank=True, null=True)
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name='images')
+
+    def __str__(self):
+        return f"Image for {self.room.name} - {self.caption or 'No caption'}"
+    
+class OccupiedDate(models.Model):
+   room = models.ForeignKey(Room, on_delete=models.CASCADE,related_name="occupiedDates")
+   user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,related_name="booked_dates")
+   date = models.DateField()
+   
+   def __str__(self):
+       return f"{self.date} - {self.room.name} booked by {self.user.username}"
+class User(AbstractUser):
+    email = models.EmailField(unique=True)
+    full_name = models.CharField(max_length=100,default="")
